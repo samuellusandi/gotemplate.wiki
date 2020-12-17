@@ -46,12 +46,44 @@ e.GET("/api/hello", hello.HandleHello)
 
 That way, your code will stay clean between the routes and the actual implementation.
 
+### Response Wrapper
+
+This template comes with a response wrapper that you can find in `server/utilities/resposneHandler.go`. As you know by now, we're working mostly with JSON data type, and therefore will need to handle JSON Marshaling. Don't fret; the response handler already does it for you. All you need to do is simply tell it what it needs to marshal, and it will wrap the response for you. Additionally, if any error comes by during the marshaling, the output will be changed to error on its own, so you do not have to worry about the actual response value itself.
+
+Code without the marshalling 
+```go
+func HandleHello(c *gin.Context) {
+	response, _ := json.Marshal(map[string]string{
+		"message": "hello",
+	})
+	c.Data(200, "application/json", response)
+}
+```
+
+Code with marshalling
+```go
+func HandleHello(c *gin.Context) {
+	response, _ = CraftJSONResponse(map[string]string {
+		"message": "hello",
+	}, c.Request.URL.String(), c.Request.Method)
+	c.Data(200, "application/json", response)
+}
+```
+
+Now you may ask: why go through the trouble? First of all, this is to ensure that in the case the marshaling fails, you still have a json response value to go off of. Additionally, it helps if you have a more structured models (as you're not passing a map to the `CraftJSONResponse`, but instead an actual model). You can see this in the `server/controller/root/default.go` on the actual implementation that uses this.
+
 ### Routing Best Practices
 
 While far from perfect, to make sure your code stays tidy, here are a few things you need to pay attention to (or avoid doing):
 1. Do not use nameless functions (i.e. lambda or anonymous functions) as you have seen in the previous section. Separate the implementation with the routes! (The `Route Not Found` and `No Method` are the sole exceptions, *however*, they too can be separated into their own packages. Expect that to happen in the near future for improvements).
 2. Do not put anything in the root packages of `apimodels`, `controllers`, `repositories`, and `services` unless absolutely necessary. This is to ensure that the structure is honored and to reduce clutter.
 3. The HTTP Error Code *should* match what is happening! For example, do not to return error code 200 for a failing result even if you handle it well and show the error message!
+4. Use the ResponseWrapper! It wraps errors just in case your model is botched, and it will format your response into a standardized format. All that goes through the ResponseWrapper will output:
+```json
+{
+    "data": {}
+}
+```
 
 ### Adding a Middleware
 
