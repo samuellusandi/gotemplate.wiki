@@ -60,7 +60,7 @@ func HandleHello(c *gin.Context) {
 }
 ```
 
-Code with marshalling
+Code with response wrapper
 ```go
 func HandleHello(c *gin.Context) {
 	response, _ = CraftJSONResponse(map[string]string {
